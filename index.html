@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Score Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0b0f1a;
+      --surface:  #111827;
+      --card:     #161d2e;
+      --border:   #1e2d47;
+      --accent:   #3b82f6;
+      --accent2:  #06b6d4;
+      --green:    #10b981;
+      --yellow:   #f59e0b;
+      --red:      #ef4444;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --light:    #94a3b8;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── GLOW BLOBS ── */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: .18;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 { width: 500px; height: 500px; background: #3b82f6; top: -150px; left: -150px; }
+    .blob-2 { width: 400px; height: 400px; background: #06b6d4; bottom: -100px; right: -100px; }
+
+    /* ── LAYOUT ── */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 52px;
+    }
+    .badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      border: 1px solid rgba(6,182,212,.3);
+      background: rgba(6,182,212,.06);
+      padding: 5px 14px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, #e2e8f0 0%, #3b82f6 60%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      margin-top: 14px;
+      color: var(--light);
+      font-size: 1rem;
+      font-weight: 300;
+    }
+
+    /* ── FORM CARD ── */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      margin-bottom: 40px;
+      box-shadow: 0 4px 40px rgba(0,0,0,.4);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media(max-width: 540px){ .field-row { grid-template-columns: 1fr; } }
+
+    .field label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: .9rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+    }
+    .field input::placeholder { color: var(--muted); }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: .03em;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn:hover { opacity: .9; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── LOADER ── */
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: .85rem;
+    }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ERROR ── */
+    .error-box {
+      display: none;
+      background: rgba(239,68,68,.08);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 12px;
+      padding: 16px 20px;
+      color: #fca5a5;
+      font-size: .9rem;
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    /* ── RESULT CARD ── */
+    .result { display: none; animation: fadeUp .4s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SCORE HERO ── */
+    .score-hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 40px rgba(0,0,0,.4);
+    }
+    .score-dial {
+      flex-shrink: 0;
+      position: relative;
+      width: 130px; height: 130px;
+    }
+    .score-dial svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+    .dial-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+    .dial-fg { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+    .score-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .score-number {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .score-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .score-info { flex: 1; min-width: 200px; }
+    .score-info h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .score-info .email-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      color: var(--accent2);
+      margin-bottom: 16px;
+    }
+    .score-chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 5px 14px;
+      font-size: .78rem;
+      font-family: 'DM Mono', monospace;
+    }
+    .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    /* ── FEEDBACK CARD ── */
+    .feedback-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 40px rgba(0,0,0,.4);
+    }
+    .feedback-header {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .feedback-header h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .toggle-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--light);
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .toggle-btn:hover { background: var(--border); }
+
+    .feedback-body {
+      padding: 28px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .feedback-body::-webkit-scrollbar { width: 6px; }
+    .feedback-body::-webkit-scrollbar-track { background: transparent; }
+    .feedback-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── RENDERED MARKDOWN ── */
+    .md-content h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 28px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .md-content h2:first-child { margin-top: 0; }
+    .md-content h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--accent2);
+      margin: 20px 0 8px;
+    }
+    .md-content ul { list-style: none; padding: 0; }
+    .md-content li {
+      font-size: .88rem;
+      color: var(--light);
+      padding: 4px 0 4px 20px;
+      position: relative;
+      line-height: 1.6;
+    }
+    .md-content li::before {
+      content: '✔';
+      position: absolute;
+      left: 0;
+      color: var(--green);
+      font-size: .8rem;
+    }
+    .md-content li:has(✘)::before,
+    .md-content li.fail::before { content: '✘'; color: var(--red); }
+    .md-content hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+    .md-content p { font-size: .88rem; color: var(--light); line-height: 1.7; margin-bottom: 8px; }
+
+    /* raw text view */
+    .raw-text {
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      color: var(--light);
+      white-space: pre-wrap;
+      line-height: 1.7;
+      display: none;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      margin-top: 60px;
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="badge">Score Portal · iimroh PMGM</div>
+    <h1>Check Your Results</h1>
+    <p>Enter your Student Code and registered Email to view your score and feedback.</p>
+  </header>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <div class="field-row">
+      <div class="field">
+        <label>Student Code</label>
+        <input type="text" id="inp-code" placeholder="e.g. iimroh_pmgm_2603076" autocomplete="off" spellcheck="false"/>
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="inp-email" placeholder="your@email.com" autocomplete="off"/>
+      </div>
+    </div>
+    <button class="btn" id="lookup-btn" onclick="lookup()">Look Up My Score →</button>
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <!-- LOADER -->
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    Fetching your results…
+  </div>
+
+  <!-- RESULT -->
+  <div class="result" id="result">
+
+    <!-- SCORE HERO -->
+    <div class="score-hero">
+      <div class="score-dial">
+        <svg viewBox="0 0 130 130">
+          <circle class="dial-bg" cx="65" cy="65" r="54"/>
+          <circle class="dial-fg" id="dial-fg" cx="65" cy="65" r="54"/>
+        </svg>
+        <div class="score-label">
+          <span class="score-number" id="score-display">—</span>
+          <span class="score-sub">/ 100</span>
+        </div>
+      </div>
+
+      <div class="score-info">
+        <h2 id="res-code">—</h2>
+        <div class="email-tag" id="res-email">—</div>
+        <div class="score-chips">
+          <div class="chip">
+            <span class="dot" id="chip-dot"></span>
+            <span id="chip-grade">—</span>
+          </div>
+          <div class="chip">
+            <span>Score /10</span>
+            <strong id="score-10">—</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEEDBACK -->
+    <div class="feedback-card">
+      <div class="feedback-header">
+        <h3>📋 Detailed Feedback</h3>
+        <button class="toggle-btn" id="view-toggle" onclick="toggleView()">Show Raw Text</button>
+      </div>
+      <div class="feedback-body">
+        <div class="md-content" id="md-content"></div>
+        <pre class="raw-text" id="raw-text"></pre>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Data refreshed live from Google Sheets · Scores are final unless communicated otherwise</footer>
+</div>
+
+<script>
+  const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTxtDNfwZmZjxXVeXoyxQ9TcOFZoC3Vd0ia7187rdMakDCSNvEi6XS1YN-yMPQOG7bD1T-qTABAD7AJ/pub?gid=0&single=true&output=csv';
+  // We use the pubhtml endpoint as CSV export instead:
+  const CSV_EXPORT = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTxtDNfwZmZjxXVeXoyxQ9TcOFZoC3Vd0ia7187rdMakDCSNvEi6XS1YN-yMPQOG7bD1T-qTABAD7AJ/pub?output=csv';
+
+  let cachedData = null;
+
+  // Allow Enter key
+  document.getElementById('inp-code').addEventListener('keydown', e => e.key === 'Enter' && lookup());
+  document.getElementById('inp-email').addEventListener('keydown', e => e.key === 'Enter' && lookup());
+
+  async function fetchSheet() {
+    if (cachedData) return cachedData;
+    const res = await fetch(CSV_EXPORT);
+    if (!res.ok) throw new Error('Could not fetch sheet data. Check network or sheet permissions.');
+    const text = await res.text();
+    cachedData = parseCSV(text);
+    return cachedData;
+  }
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], cell = '', inQuote = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i+1];
+      if (inQuote) {
+        if (ch === '"' && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuote = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuote = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (ch === '\r') {}
+        else cell += ch;
+      }
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  async function lookup() {
+    const code  = document.getElementById('inp-code').value.trim().toLowerCase();
+    const email = document.getElementById('inp-email').value.trim().toLowerCase();
+    const errBox = document.getElementById('error-box');
+    errBox.style.display = 'none';
+
+    if (!code || !email) {
+      showError('Please enter both your Student Code and Email address.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const rows = await fetchSheet();
+      // rows[0] is header: Student Code, email, Feedback, Score out of 100, Score out of 10
+      const match = rows.slice(1).find(r =>
+        r[0] && r[0].trim().toLowerCase() === code &&
+        r[1] && r[1].trim().toLowerCase() === email
+      );
+
+      if (!match) {
+        showError('No record found for this Student Code and Email combination. Please double-check your entries.');
+        setLoading(false);
+        return;
+      }
+
+      renderResult(match);
+    } catch (e) {
+      showError(e.message || 'Something went wrong. Please try again.');
+    }
+
+    setLoading(false);
+  }
+
+  function renderResult(row) {
+    const [studentCode, email, feedback, score100Raw, score10Raw] = row;
+    const score100 = parseFloat(score100Raw) || 0;
+    const score10  = parseFloat(score10Raw)  || 0;
+
+    // Fill hero
+    document.getElementById('res-code').textContent   = studentCode;
+    document.getElementById('res-email').textContent  = email;
+    document.getElementById('score-display').textContent = score100;
+    document.getElementById('score-10').textContent   = score10.toFixed(1);
+
+    // Grade + color
+    let grade, color;
+    if (score100 >= 90)      { grade = 'Excellent'; color = '#10b981'; }
+    else if (score100 >= 75) { grade = 'Good';      color = '#3b82f6'; }
+    else if (score100 >= 60) { grade = 'Average';   color = '#f59e0b'; }
+    else if (score100 >= 40) { grade = 'Below Avg'; color = '#f97316'; }
+    else                     { grade = 'Needs Work'; color = '#ef4444'; }
+
+    document.getElementById('chip-grade').textContent = grade;
+    document.getElementById('chip-dot').style.background = color;
+    document.getElementById('score-display').style.color = color;
+
+    // Circular dial (circumference = 2πr = 2π×54 ≈ 339.3)
+    const circ = 2 * Math.PI * 54;
+    const fg = document.getElementById('dial-fg');
+    fg.style.stroke = color;
+    fg.style.strokeDasharray = circ;
+    fg.style.strokeDashoffset = circ; // start at 0
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        fg.style.strokeDashoffset = circ - (score100 / 100) * circ;
+      });
+    });
+
+    // Feedback
+    const md = document.getElementById('md-content');
+    const raw = document.getElementById('raw-text');
+    const fb = feedback.trim();
+    md.innerHTML = marked.parse(fb);
+    raw.textContent = fb;
+
+    // Show result
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function toggleView() {
+    const md  = document.getElementById('md-content');
+    const raw = document.getElementById('raw-text');
+    const btn = document.getElementById('view-toggle');
+    const showingMd = raw.style.display === 'none' || !raw.style.display;
+    if (showingMd) {
+      md.style.display = 'none';
+      raw.style.display = 'block';
+      btn.textContent = 'Show Formatted';
+    } else {
+      md.style.display = 'block';
+      raw.style.display = 'none';
+      btn.textContent = 'Show Raw Text';
+    }
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('error-box');
+    b.textContent = msg;
+    b.style.display = 'block';
+  }
+
+  function setLoading(on) {
+    document.getElementById('loader').style.display = on ? 'block' : 'none';
+    document.getElementById('lookup-btn').disabled = on;
+    if (!on) document.getElementById('result').style.display = 'none';
+  }
+</script>
+</body>
+</html>
